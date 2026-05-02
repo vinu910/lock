@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>📍 Location Share Karo</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060610;--s1:#0e0e1f;--s2:#16162e;
+  --green:#00ffaa;--blue:#00cfff;--red:#ff4f6a;
+  --text:#eef0ff;--muted:#5a5a88;--border:rgba(255,255,255,0.07);
+  --card-r:20px;
+}
+html,body{height:100%;width:100%;overflow-x:hidden}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Outfit',sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:1.5rem 1rem 2rem;min-height:100vh;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,255,170,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,207,255,0.05) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+.wrap{width:100%;max-width:420px;position:relative;z-index:1}
+
+/* Header */
+.hdr{text-align:center;margin-bottom:2rem;padding-top:1rem}
+.hdr-icon{
+  width:56px;height:56px;border-radius:16px;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;margin:0 auto 12px;
+  box-shadow:0 0 32px rgba(0,255,170,0.25);
+}
+.hdr h1{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.hdr p{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* Card */
+.card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--card-r);padding:1.5rem;margin-bottom:1rem;
+}
+
+/* Status area */
+.status-area{text-align:center;padding:0.5rem 0 1rem}
+.pulse-wrap{display:none;width:72px;height:72px;margin:0 auto 1rem;position:relative}
+.pulse-wrap.on{display:block}
+.pulse-wrap::before,.pulse-wrap::after{
+  content:'';position:absolute;inset:0;
+  border:2px solid var(--green);border-radius:50%;
+  animation:pout 2s ease-out infinite;
+}
+.pulse-wrap::after{animation-delay:1s}
+@keyframes pout{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.pulse-dot{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:26px;height:26px;background:var(--green);border-radius:50%;
+  box-shadow:0 0 20px var(--green);
+}
+.s-icon{font-size:52px;margin-bottom:10px;line-height:1}
+.s-title{font-size:16px;font-weight:600;margin-bottom:4px}
+.s-sub{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* Coords */
+.coords{
+  display:none;background:var(--s2);border-radius:12px;
+  padding:12px 14px;margin-top:1rem;
+}
+.coords.on{display:block}
+.coord-row{
+  display:flex;justify-content:space-between;
+  font-size:12px;padding:3px 0;
+}
+.coord-row span:first-child{color:var(--muted)}
+.coord-row span:last-child{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+.acc-pill{
+  display:inline-block;margin-top:8px;
+  font-size:11px;color:var(--muted);
+  background:rgba(255,255,255,0.04);
+  border-radius:50px;padding:3px 12px;
+}
+
+/* Buttons */
+.btn-main{
+  width:100%;padding:15px;font-size:16px;font-weight:700;
+  font-family:'Outfit',sans-serif;
+  border:none;border-radius:14px;cursor:pointer;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  color:#000;margin-bottom:0.75rem;
+  box-shadow:0 4px 24px rgba(0,255,170,0.2);
+  transition:transform .15s,box-shadow .2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,255,170,0.3)}
+.btn-main:active{transform:scale(.98)}
+.btn-main:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+.btn-stop{
+  width:100%;padding:13px;font-size:15px;font-weight:700;
+  font-family:'Outfit',sans-serif;
+  border:1px solid rgba(255,79,106,.4);border-radius:14px;cursor:pointer;
+  background:rgba(255,79,106,.08);color:var(--red);
+  display:none;transition:background .2s;
+}
+.btn-stop.on{display:block}
+.btn-stop:hover{background:rgba(255,79,106,.15)}
+
+/* Share section */
+.share-sec{display:none;animation:fadeup .4s ease}
+.share-sec.on{display:block}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.share-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;font-weight:600}
+.link-box{
+  background:var(--s2);border-radius:12px;
+  padding:12px 14px;margin-bottom:12px;
+  word-break:break-all;font-size:12px;color:var(--blue);line-height:1.6;
+  font-variant-numeric:tabular-nums;
+}
+.btns2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btns3{display:grid;grid-template-columns:1fr;gap:10px}
+
+.btn2{
+  padding:11px 8px;font-size:13px;font-weight:600;
+  font-family:'Outfit',sans-serif;
+  border:1px solid var(--border);border-radius:12px;cursor:pointer;
+  background:var(--s2);color:var(--text);
+  transition:background .2s,transform .15s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn2:hover{background:var(--s1);transform:translateY(-1px)}
+.btn2:active{transform:scale(.97)}
+
+.btn-wa{
+  background:#128c44;border-color:#128c44;color:#fff;
+}
+.btn-wa:hover{background:#0e7a3a}
+
+/* Map */
+.map-wrap{
+  display:none;border-radius:16px;overflow:hidden;
+  border:1px solid var(--border);margin-top:1rem;
+}
+.map-wrap.on{display:block;animation:fadeup .5s ease}
+.map-wrap iframe{display:block;width:100%;height:220px;border:none}
+
+/* Error */
+.err-box{
+  display:none;background:rgba(255,79,106,.08);
+  border:1px solid rgba(255,79,106,.2);border-radius:12px;
+  padding:12px 14px;font-size:13px;color:#ff8fa0;
+  margin-top:10px;line-height:1.5;
+}
+.err-box.on{display:block}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:1.75rem;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--green);color:#000;font-weight:700;
+  font-size:13px;padding:11px 22px;border-radius:50px;
+  box-shadow:0 8px 32px rgba(0,255,170,.35);z-index:200;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;
+}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+/* Spinner */
+.spin{
+  display:inline-block;width:18px;height:18px;
+  border:2.5px solid rgba(0,0,0,.3);border-top-color:#000;
+  border-radius:50%;animation:sp .65s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Live badge */
+.live-badge{
+  display:none;align-items:center;gap:6px;
+  font-size:12px;font-weight:700;color:var(--green);
+  background:rgba(0,255,170,.08);border:1px solid rgba(0,255,170,.2);
+  border-radius:50px;padding:4px 12px;width:fit-content;margin:0 auto 12px;
+}
+.live-badge.on{display:flex}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* Session ID display */
+.session-pill{
+  text-align:center;font-size:12px;color:var(--muted);
+  background:var(--s2);border-radius:50px;padding:5px 14px;
+  margin:0 auto 0;width:fit-content;display:none;
+}
+.session-pill.on{display:block}
+.session-id{color:var(--blue);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-icon">📍</div>
+    <h1>Location Share Karo</h1>
+    <p>Link bhejo — saamne wala dekhe aap kahan ho</p>
+  </div>
+
+  <div class="card">
+    <div class="status-area">
+      <div class="live-badge" id="liveBadge">
+        <span class="live-dot"></span> LIVE sharing
+      </div>
+      <div class="pulse-wrap" id="pulseWrap"><div class="pulse-dot"></div></div>
+      <div class="s-icon" id="sIcon">🌍</div>
+      <div class="s-title" id="sTitle">Apni location share karo</div>
+      <div class="s-sub" id="sSub">Button dabao, permission do,<br>phir link bhejo</div>
+    </div>
+
+    <div class="coords" id="coords">
+      <div class="coord-row"><span>Latitude</span><span id="latV">—</span></div>
+      <div class="coord-row"><span>Longitude</span><span id="lonV">—</span></div>
+      <div style="text-align:center"><span class="acc-pill" id="accV"></span></div>
+    </div>
+  </div>
+
+  <button class="btn-main" id="startBtn" onclick="startSharing()">
+    📍 &nbsp;Location Share Shuru Karo
+  </button>
+  <button class="btn-stop" id="stopBtn" onclick="stopSharing()">
+    ⏹ &nbsp;Sharing Band Karo
+  </button>
+
+  <div class="share-sec" id="shareSec">
+    <div class="card" style="margin-bottom:0.75rem">
+      <div class="share-label">Yeh link bhejo</div>
+      <div class="link-box" id="linkBox"></div>
+      <div class="session-pill" id="sessPill">Session: <span class="session-id" id="sessId"></span></div>
+    </div>
+
+    <div class="btns2">
+      <button class="btn2" onclick="copyLink()">📋 &nbsp;Copy Link</button>
+      <button class="btn2" onclick="openView()">👁️ &nbsp;Live Dekho</button>
+    </div>
+    <div class="btns3">
+      <button class="btn2 btn-wa" onclick="shareWA()">💬 &nbsp;WhatsApp par Bhejo</button>
+    </div>
+  </div>
+
+  <div class="map-wrap" id="mapWrap">
+    <iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+
+  <div class="err-box" id="errBox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ── APNA FIREBASE CONFIG YAHAN DAALO ──
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+// ─────────────────────────────────────
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let watchId = null;
+let sessionKey = null;
+
+function genKey(){
+  return Math.random().toString(36).substring(2,8).toUpperCase();
+}
+
+window.startSharing = function(){
+  const btn = document.getElementById('startBtn');
+  const sIcon = document.getElementById('sIcon');
+  const sTitle = document.getElementById('sTitle');
+  const sSub = document.getElementById('sSub');
+  const pulse = document.getElementById('pulseWrap');
+  const errBox = document.getElementById('errBox');
+
+  errBox.classList.remove('on');
+  sIcon.style.display = 'none';
+  pulse.classList.add('on');
+  sTitle.textContent = 'Location dhundh raha hai...';
+  sSub.textContent = 'GPS signal aane do';
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Ruko...';
+
+  if(!navigator.geolocation){
+    showErr('Aapka browser geolocation support nahi karta.');
+    reset(); return;
+  }
+
+  sessionKey = genKey();
+
+  watchId = navigator.geolocation.watchPosition(
+    function(pos){
+      const lt = pos.coords.latitude;
+      const ln = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy);
+
+      // Firebase mein save karo
+      const locRef = ref(db, 'locations/' + sessionKey);
+      set(locRef, {lat: lt, lon: ln, acc: acc, ts: Date.now()});
+      onDisconnect(locRef).remove();
+
+      // UI update
+      pulse.classList.remove('on');
+      sIcon.style.display = 'block';
+      sIcon.textContent = '✅';
+      sTitle.textContent = 'Live Share Chal Rahi Hai!';
+      sSub.textContent = 'Har update Firebase mein ja raha hai';
+      document.getElementById('liveBadge').classList.add('on');
+
+      document.getElementById('latV').textContent = lt.toFixed(6);
+      document.getElementById('lonV').textContent = ln.toFixed(6);
+      document.getElementById('accV').textContent = '±' + acc + ' meter';
+      document.getElementById('coords').classList.add('on');
+
+      // Viewer URL (same folder mein view.html hai)
+      const viewUrl = window.location.href.replace('share.html','view.html') + '?id=' + sessionKey;
+      document.getElementById('linkBox').textContent = viewUrl;
+      document.getElementById('sessId').textContent = sessionKey;
+      document.getElementById('sessPill').classList.add('on');
+      document.getElementById('shareSec').classList.add('on');
+
+      // Map embed
+      document.getElementById('mapFrame').src =
+        'https://maps.google.com/maps?q=' + lt + ',' + ln + '&z=16&output=embed';
+      document.getElementById('mapWrap').classList.add('on');
+
+      btn.innerHTML = '🔄 &nbsp;Sharing Chal Rahi Hai';
+      btn.disabled = false;
+      document.getElementById('stopBtn').classList.add('on');
+    },
+    function(err){
+      pulse.classList.remove('on');
+      sIcon.style.display = 'block';
+      sIcon.textContent = '❌';
+      sTitle.textContent = 'Location nahi mila';
+      sSub.textContent = '';
+      let msg = '';
+      if(err.code===1) msg='⛔ Permission deny kiya. Browser settings mein Location allow karo.';
+      else if(err.code===2) msg='📡 GPS signal nahi mila. Bahar jao ya wifi on karo.';
+      else msg='⏱️ Time out. Phir se try karo.';
+      showErr(msg);
+      reset();
+    },
+    {enableHighAccuracy:true, timeout:20000, maximumAge:0}
+  );
+};
+
+window.stopSharing = function(){
+  if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  document.getElementById('startBtn').innerHTML = '📍 &nbsp;Phir se Share Karo';
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').classList.remove('on');
+  document.getElementById('liveBadge').classList.remove('on');
+  document.getElementById('sIcon').textContent = '⏹';
+  document.getElementById('sTitle').textContent = 'Sharing band kar di';
+  document.getElementById('sSub').textContent = 'Phir se share karna ho to button dabao';
+  showToast('Sharing band ho gaya');
+};
+
+window.copyLink = function(){
+  const t = document.getElementById('linkBox').textContent;
+  navigator.clipboard.writeText(t).then(()=>showToast('✅ Link copy ho gaya!')).catch(()=>showErr('Manually copy karo: '+t));
+};
+
+window.openView = function(){
+  window.open(document.getElementById('linkBox').textContent,'_blank');
+};
+
+window.shareWA = function(){
+  const url = document.getElementById('linkBox').textContent;
+  const m = encodeURIComponent('📍 Meri live location dekho:\n'+url);
+  window.open('https://wa.me/?text='+m,'_blank');
+};
+
+function showErr(m){
+  const b = document.getElementById('errBox');
+  b.textContent = m; b.classList.add('on');
+}
+
+function showToast(m){
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), 2800);
+}
+
+function reset(){
+  const btn = document.getElementById('startBtn');
+  btn.disabled = false;
+  btn.innerHTML = '📍 &nbsp;Phir se Try Karo';
+  document.getElementById('pulseWrap').classList.remove('on');
+  document.getElementById('sIcon').style.display = 'block';
+}
+</script>
+</body>
+</html>
